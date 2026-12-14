@@ -21,9 +21,17 @@ small{color:var(--mut);display:block}
 .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
 .good{color:var(--good)}.bad{color:var(--bad)}
 button{font:inherit;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:10px 0}
+#pot{display:none}
+summary{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--acc);border-radius:12px;padding:8px 12px;font-weight:700;cursor:pointer}
+img{width:52px;height:52px;flex:none}
+.fam{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fam button{display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px}
+.fam button[aria-pressed=true]{border:2px solid var(--acc)}
+#todas button{display:flex;align-items:center;gap:8px}
 </style></head><body><main>
 <h1>Pociones</h1>
-<select id="pot" aria-label="Poción"></select>
+<select id="pot" hidden></select>
+<details id="picker"><summary id="actual"></summary><div id="rejilla"></div></details>
 <section style="margin-top:10px"><label>Encantamiento<select id="enc"><option value="0">.0 (normal)</option><option value="1">.1</option><option value="2">.2</option><option value="3">.3</option></select></label></section>
 <h2>Tu inventario</h2>
 <section><div class="ing"><small>Recurso (por tanda)</small><small>Tienes</small><small>Coste c/u</small></div><div id="ings"></div></section>
@@ -85,10 +93,17 @@ function calc(){
  h+='<h2>Sobrante al terminar</h2>'+Object.keys(p.receta).map(i=>row(i,fmt(s.d[i]))).join('');
  $('res').innerHTML=h;
  const l=Object.keys(R).map(k=>[k,sim(R[k],k)]).filter(x=>x[1].n).sort((a,b)=>(num(S.venta[b[0]])?b[1].gan:-1e18)-(num(S.venta[a[0]])?a[1].gan:-1e18));
- $('todas').innerHTML=l.length?l.map(([k,x])=>`<button data-k="${k}">${R[k].nombre}<small>${fmt(x.pots)} pociones${num(S.venta[k])?', ganancia '+fmt(Math.round(x.gan)):', sin precio de venta'}</small></button>`).join(''):'<p>Anota tus recursos arriba y aquí verás qué pociones te alcanzan.</p>';
+ $('todas').innerHTML=l.length?l.map(([k,x])=>`<button data-k="${k}">${icono(k.split('.')[0])}<span>${R[k].nombre}<small>${fmt(x.pots)} pociones${num(S.venta[k])?', ganancia '+fmt(Math.round(x.gan)):', sin precio de venta'}</small></span></button>`).join(''):'<p>Anota tus recursos arriba y aquí verás qué pociones te alcanzan.</p>';
 }
 function inp(k,i,label){return `<input type="text" inputmode="decimal" data-m="${k}" data-i="${i}" aria-label="${label} ${i}" value="${String(S[k][i]||'').replace(/"/g,'')}">`}
-function draw(){
+const COD={'Curación':'HEAL','Energía':'ENERGY','Gigantismo':'REVIVE','Resistencia':'STONESKIN','Pegajosa':'SLOWFIELD','Veneno':'COOLDOWN','Invisibilidad':'CLEANSE','Calmante':'MOB_RESET','Purificante':'CLEANSE2','Ácida':'ACID','Furia':'BERSERK','Infernal':'LAVA','Recolección':'GATHER','Tornado en Botella':'TORNADO'};
+const tier=k=>+B[k].nombre.match(/\(T(\d)/)[1];
+const icono=k=>`<img loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://render.albiononline.com/v1/item/T${tier(k)}_POTION_${COD[B[k].familia]}${+S.enc?'@'+S.enc:''}.png?size=104">`;
+function rejilla(){
+ $('actual').innerHTML=icono(S.pot)+`<span>${B[S.pot].nombre}<small>Toca para cambiar</small></span>`;
+ $('rejilla').innerHTML=Object.keys(COD).map(f=>`<h2>${f}</h2><div class="fam">`+Object.keys(B).filter(k=>B[k].familia==f).sort((a,b)=>tier(a)-tier(b)).map(k=>`<button data-p="${k}" aria-pressed="${k==S.pot}">${icono(k)}T${tier(k)}</button>`).join('')+'</div>').join('')}
+$('rejilla').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.pot=b.dataset.p;save();$('picker').open=false;draw();scrollTo(0,0)}});
+function draw(){rejilla();
  const id=key(S.pot);$('pot').value=S.pot;
  $('ings').innerHTML=Object.entries(R[id].receta).map(([i,q])=>`<div class="ing"><span>${i}<small>${q}</small></span>${inp('inv',i,'Tienes')}${inp('cost',i,'Coste de')}</div>`).join('');
  $('fpt').value=S.fpt[id]||'';$('venta').value=S.venta[id]||'';
